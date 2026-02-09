@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Single-Page Photo Editor</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --panel: #111827;
+      --text: #e2e8f0;
+      --accent: #38bdf8;
+      --muted: #94a3b8;
+      --border: #1f2937;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1f2937 0%, var(--bg) 55%, #020617 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 24px;
+    }
+
+    header {
+      max-width: 1200px;
+      margin: 0 auto 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2.4rem;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) 1fr;
+      gap: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: color-mix(in srgb, var(--panel) 88%, #1e293b 12%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(2, 6, 23, 0.45);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-group label {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .control-group span {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button,
+    .file-input-label {
+      border: none;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 12px 20px rgba(56, 189, 248, 0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    button:hover,
+    .file-input-label:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 28px rgba(56, 189, 248, 0.3);
+    }
+
+    button.secondary:hover {
+      box-shadow: 0 12px 18px rgba(15, 23, 42, 0.4);
+    }
+
+    .canvas-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      max-height: 560px;
+      border-radius: 16px;
+      background: #0b1120;
+      border: 1px dashed rgba(148, 163, 184, 0.3);
+    }
+
+    .info-card {
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-row button {
+      flex: 1 1 120px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Single-Page Photo Editor</h1>
+    <p>Edit your photos instantly with filters, transforms, and a one-click download.</p>
+  </header>
+
+  <main>
+    <section class="panel controls">
+      <div class="control-group">
+        <label for="file-input">Load image <span class="pill">JPG/PNG</span></label>
+        <label class="file-input-label" for="file-input">Upload Photo</label>
+        <input id="file-input" type="file" accept="image/*" />
+        <span>Tip: Drop in a high-res file for crisp edits.</span>
+      </div>
+
+      <div class="control-group">
+        <label>Adjustments</label>
+        <div class="slider-row">
+          <span>Brightness</span>
+          <strong id="brightness-value">100%</strong>
+        </div>
+        <input id="brightness" type="range" min="0" max="200" value="100" />
+
+        <div class="slider-row">
+          <span>Contrast</span>
+          <strong id="contrast-value">100%</strong>
+        </div>
+        <input id="contrast" type="range" min="0" max="200" value="100" />
+
+        <div class="slider-row">
+          <span>Saturation</span>
+          <strong id="saturation-value">100%</strong>
+        </div>
+        <input id="saturation" type="range" min="0" max="200" value="100" />
+
+        <div class="slider-row">
+          <span>Blur</span>
+          <strong id="blur-value">0px</strong>
+        </div>
+        <input id="blur" type="range" min="0" max="10" value="0" />
+
+        <div class="slider-row">
+          <span>Hue rotate</span>
+          <strong id="hue-value">0°</strong>
+        </div>
+        <input id="hue" type="range" min="-180" max="180" value="0" />
+
+        <div class="slider-row">
+          <span>Grayscale</span>
+          <strong id="grayscale-value">0%</strong>
+        </div>
+        <input id="grayscale" type="range" min="0" max="100" value="0" />
+
+        <div class="slider-row">
+          <span>Sepia</span>
+          <strong id="sepia-value">0%</strong>
+        </div>
+        <input id="sepia" type="range" min="0" max="100" value="0" />
+      </div>
+
+      <div class="control-group">
+        <label>Transform</label>
+        <div class="toggle-row">
+          <button id="rotate-left" type="button">Rotate ⟲</button>
+          <button id="rotate-right" type="button">Rotate ⟳</button>
+          <button id="flip-horizontal" type="button" class="secondary">Flip ↔</button>
+          <button id="flip-vertical" type="button" class="secondary">Flip ↕</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Quick actions</label>
+        <div class="button-row">
+          <button id="reset" type="button" class="secondary">Reset edits</button>
+          <button id="download" type="button">Download PNG</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Looks</label>
+        <div class="button-row">
+          <button id="preset-warm" type="button" class="secondary">Warm</button>
+          <button id="preset-cool" type="button" class="secondary">Cool</button>
+          <button id="preset-bw" type="button" class="secondary">B&W</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Preview</label>
+        <div class="button-row">
+          <button id="toggle-original" type="button" class="secondary">Show original</button>
+        </div>
+        <span>Toggle between edited and original image.</span>
+      </div>
+    </section>
+
+    <section class="panel canvas-panel">
+      <canvas id="editor-canvas" width="900" height="560"></canvas>
+      <div class="info-card" id="status">Upload a photo to start editing.</div>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("file-input");
+    const canvas = document.getElementById("editor-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const brightness = document.getElementById("brightness");
+    const contrast = document.getElementById("contrast");
+    const saturation = document.getElementById("saturation");
+    const blur = document.getElementById("blur");
+    const hue = document.getElementById("hue");
+    const grayscale = document.getElementById("grayscale");
+    const sepia = document.getElementById("sepia");
+
+    const brightnessValue = document.getElementById("brightness-value");
+    const contrastValue = document.getElementById("contrast-value");
+    const saturationValue = document.getElementById("saturation-value");
+    const blurValue = document.getElementById("blur-value");
+    const hueValue = document.getElementById("hue-value");
+    const grayscaleValue = document.getElementById("grayscale-value");
+    const sepiaValue = document.getElementById("sepia-value");
+
+    const rotateLeftBtn = document.getElementById("rotate-left");
+    const rotateRightBtn = document.getElementById("rotate-right");
+    const flipHorizontalBtn = document.getElementById("flip-horizontal");
+    const flipVerticalBtn = document.getElementById("flip-vertical");
+
+    const resetBtn = document.getElementById("reset");
+    const downloadBtn = document.getElementById("download");
+    const presetWarmBtn = document.getElementById("preset-warm");
+    const presetCoolBtn = document.getElementById("preset-cool");
+    const presetBwBtn = document.getElementById("preset-bw");
+    const toggleOriginalBtn = document.getElementById("toggle-original");
+    const status = document.getElementById("status");
+
+    const state = {
+      image: null,
+      rotation: 0,
+      flipX: 1,
+      flipY: 1,
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      blur: 0,
+      hue: 0,
+      grayscale: 0,
+      sepia: 0,
+      showOriginal: false,
+    };
+
+    const updateValueLabels = () => {
+      brightnessValue.textContent = `${state.brightness}%`;
+      contrastValue.textContent = `${state.contrast}%`;
+      saturationValue.textContent = `${state.saturation}%`;
+      blurValue.textContent = `${state.blur}px`;
+      hueValue.textContent = `${state.hue}°`;
+      grayscaleValue.textContent = `${state.grayscale}%`;
+      sepiaValue.textContent = `${state.sepia}%`;
+    };
+
+    const updateFilters = () => {
+      if (state.showOriginal) {
+        ctx.filter = "none";
+        return;
+      }
+      ctx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%) blur(${state.blur}px) hue-rotate(${state.hue}deg) grayscale(${state.grayscale}%) sepia(${state.sepia}%)`;
+    };
+
+    const resizeCanvasToImage = (image) => {
+      const maxWidth = 900;
+      const maxHeight = 560;
+      const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+    };
+
+    const drawImage = () => {
+      if (!state.image) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        status.textContent = "Upload a photo to start editing.";
+        return;
+      }
+
+      updateFilters();
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((state.rotation * Math.PI) / 180);
+      ctx.scale(state.flipX, state.flipY);
+
+      const drawWidth = canvas.width;
+      const drawHeight = canvas.height;
+      ctx.drawImage(state.image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+      ctx.restore();
+
+      status.textContent = "Edits applied. Download or keep adjusting.";
+    };
+
+    const loadImage = (file) => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const image = new Image();
+        image.onload = () => {
+          state.image = image;
+          resizeCanvasToImage(image);
+          resetEdits(false);
+          drawImage();
+        };
+        image.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const resetEdits = (resetImage = true) => {
+      state.rotation = 0;
+      state.flipX = 1;
+      state.flipY = 1;
+      state.brightness = 100;
+      state.contrast = 100;
+      state.saturation = 100;
+      state.blur = 0;
+      state.hue = 0;
+      state.grayscale = 0;
+      state.sepia = 0;
+      state.showOriginal = false;
+
+      brightness.value = state.brightness;
+      contrast.value = state.contrast;
+      saturation.value = state.saturation;
+      blur.value = state.blur;
+      hue.value = state.hue;
+      grayscale.value = state.grayscale;
+      sepia.value = state.sepia;
+
+      updateValueLabels();
+      toggleOriginalBtn.textContent = "Show original";
+      if (resetImage) {
+        state.image = null;
+        status.textContent = "Upload a photo to start editing.";
+      }
+    };
+
+    const handleRangeChange = () => {
+      state.brightness = Number(brightness.value);
+      state.contrast = Number(contrast.value);
+      state.saturation = Number(saturation.value);
+      state.blur = Number(blur.value);
+      state.hue = Number(hue.value);
+      state.grayscale = Number(grayscale.value);
+      state.sepia = Number(sepia.value);
+      updateValueLabels();
+      drawImage();
+    };
+
+    fileInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        loadImage(file);
+      }
+    });
+
+    [brightness, contrast, saturation, blur, hue, grayscale, sepia].forEach((slider) => {
+      slider.addEventListener("input", handleRangeChange);
+    });
+
+    rotateLeftBtn.addEventListener("click", () => {
+      state.rotation -= 90;
+      drawImage();
+    });
+
+    rotateRightBtn.addEventListener("click", () => {
+      state.rotation += 90;
+      drawImage();
+    });
+
+    flipHorizontalBtn.addEventListener("click", () => {
+      state.flipX *= -1;
+      drawImage();
+    });
+
+    flipVerticalBtn.addEventListener("click", () => {
+      state.flipY *= -1;
+      drawImage();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      resetEdits(false);
+      drawImage();
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!state.image) {
+        status.textContent = "Load an image before downloading.";
+        return;
+      }
+      const link = document.createElement("a");
+      link.download = "edited-photo.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    presetWarmBtn.addEventListener("click", () => {
+      brightness.value = 110;
+      contrast.value = 105;
+      saturation.value = 120;
+      hue.value = 15;
+      grayscale.value = 0;
+      sepia.value = 10;
+      handleRangeChange();
+    });
+
+    presetCoolBtn.addEventListener("click", () => {
+      brightness.value = 100;
+      contrast.value = 110;
+      saturation.value = 110;
+      hue.value = -15;
+      grayscale.value = 0;
+      sepia.value = 0;
+      handleRangeChange();
+    });
+
+    presetBwBtn.addEventListener("click", () => {
+      brightness.value = 105;
+      contrast.value = 120;
+      saturation.value = 0;
+      hue.value = 0;
+      grayscale.value = 100;
+      sepia.value = 0;
+      handleRangeChange();
+    });
+
+    toggleOriginalBtn.addEventListener("click", () => {
+      state.showOriginal = !state.showOriginal;
+      toggleOriginalBtn.textContent = state.showOriginal ? "Show edits" : "Show original";
+      drawImage();
+    });
+
+    resetEdits();
+    updateValueLabels();
+  </script>
+</body>
+</html>
